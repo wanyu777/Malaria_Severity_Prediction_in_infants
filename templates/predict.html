@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Predict Malaria - {{ child.name }}{% endblock %}
+
+{% block content %}
+<div class="container container-small">
+    <div class="page-header">
+        <h1>Malaria Prediction for {{ child.name }}</h1>
+        <p>{{ child.age }} months old • {{ child.gender }}</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>Enter Symptoms and Information</h2>
+            <p>Provide accurate information for better prediction</p>
+        </div>
+
+        <form id="predictionForm" class="form">
+            <input type="hidden" id="child_id" value="{{ child.id }}">
+            <input type="hidden" id="child_age" value="{{ child.age }}">
+            <input type="hidden" id="child_gender" value="{{ child.gender }}">
+
+            <!-- Fever Input -->
+            <div class="form-group">
+                <label>Does the child have Fever?</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="fever" value="1" required>
+                        <span>Yes</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="fever" value="0" required>
+                        <span>No</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Headache Input -->
+            <div class="form-group">
+                <label>Does the child have Headache?</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="headache" value="1" required>
+                        <span>Yes</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="headache" value="0" required>
+                        <span>No</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Chills Input -->
+            <div class="form-group">
+                <label>Does the child have Chills?</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="chills" value="1" required>
+                        <span>Yes</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="chills" value="0" required>
+                        <span>No</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Fatigue Input -->
+            <div class="form-group">
+                <label>Does the child have Fatigue?</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="fatigue" value="1" required>
+                        <span>Yes</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="fatigue" value="0" required>
+                        <span>No</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Weight Input -->
+            <div class="form-group">
+                <label for="weight">Child's Weight (kg)</label>
+                <input type="number" id="weight" name="weight" class="form-control" 
+                       placeholder="Enter weight in kilograms" 
+                       min="1" max="100" step="0.1" required>
+                <small class="form-text">Enter the child's current weight in kilograms</small>
+            </div>
+
+            <!-- Location Input -->
+            <div class="form-group">
+                <label>Location</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="location" value="1" required>
+                        <span>Urban</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="location" value="0" required>
+                        <span>Rural</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Display Age and Gender (read-only info) -->
+            <div class="info-box">
+                <h4>Child Information (from profile)</h4>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>Age:</strong> {{ child.age }} months
+                    </div>
+                    <div class="info-item">
+                        <strong>Gender:</strong> {{ child.gender }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" id="predictBtn">
+                    Predict Severity
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Section (Hidden initially) -->
+    <div id="resultsSection" class="card" style="display: none;">
+        <div class="result-header">
+            <h2>Prediction Results</h2>
+        </div>
+
+        <div class="result-content">
+            <div class="result-severity" id="resultSeverity">
+                <div class="severity-icon" id="severityIcon"></div>
+                <div class="severity-text">
+                    <div class="severity-level" id="severityLevel"></div>
+                    <div class="severity-confidence">
+                        Confidence: <span id="severityConfidence"></span>%
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-details">
+                <div class="detail-item">
+                    <strong>Description:</strong>
+                    <p id="severityDescription"></p>
+                </div>
+                <div class="detail-item">
+                    <strong>Recommendation:</strong>
+                    <p id="severityRecommendation"></p>
+                </div>
+            </div>
+
+            <div class="result-actions">
+                <button onclick="resetForm()" class="btn btn-secondary">New Prediction</button>
+                <a href="{{ url_for('main.child_history', child_id=child.id) }}" class="btn btn-primary">
+                    View History
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+        <div class="spinner"></div>
+        <p>Analyzing symptoms...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Handle form submission
+    document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const predictBtn = document.getElementById('predictBtn');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const resultsSection = document.getElementById('resultsSection');
+        
+        // Show loading state
+        predictBtn.disabled = true;
+        loadingSpinner.style.display = 'flex';
+        resultsSection.style.display = 'none';
+        
+        // Get radio button values
+        const feverRadio = document.querySelector('input[name="fever"]:checked');
+        const headacheRadio = document.querySelector('input[name="headache"]:checked');
+        const chillsRadio = document.querySelector('input[name="chills"]:checked');
+        const fatigueRadio = document.querySelector('input[name="fatigue"]:checked');
+        const locationRadio = document.querySelector('input[name="location"]:checked');
+        
+        // Validate all required fields are selected
+        if (!feverRadio || !headacheRadio || !chillsRadio || !fatigueRadio || !locationRadio) {
+            alert('Please answer all symptom questions');
+            predictBtn.disabled = false;
+            loadingSpinner.style.display = 'none';
+            return;
+        }
+        
+        // Collect form data
+        const formData = {
+            child_id: document.getElementById('child_id').value,
+            fever: parseInt(feverRadio.value),
+            headache: parseInt(headacheRadio.value),
+            chills: parseInt(chillsRadio.value),
+            fatigue: parseInt(fatigueRadio.value),
+            weight: parseFloat(document.getElementById('weight').value),
+            location: parseInt(locationRadio.value)
+        };
+        
+        try {
+            // Send prediction request
+            const response = await fetch('/api/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Display results
+                displayResults(result);
+            } else {
+                alert('Error: ' + result.error);
+                predictBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred during prediction. Please try again.');
+            predictBtn.disabled = false;
+        } finally {
+            loadingSpinner.style.display = 'none';
+        }
+    });
+
+    function displayResults(result) {
+        const resultsSection = document.getElementById('resultsSection');
+        const severityInfo = result.severity_info;
+        
+        // Update severity display
+        document.getElementById('severityIcon').textContent = severityInfo.icon;
+        document.getElementById('severityLevel').textContent = result.severity;
+        document.getElementById('severityConfidence').textContent = result.confidence;
+        document.getElementById('severityDescription').textContent = severityInfo.description;
+        document.getElementById('severityRecommendation').textContent = severityInfo.recommendation;
+        
+        // Set color based on severity
+        const resultSeverity = document.getElementById('resultSeverity');
+        resultSeverity.style.borderLeftColor = severityInfo.color;
+        
+        // Show results
+        resultsSection.style.display = 'block';
+        resultsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetForm() {
+        document.getElementById('predictionForm').reset();
+        document.getElementById('resultsSection').style.display = 'none';
+        document.getElementById('predictBtn').disabled = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+{% endblock %}

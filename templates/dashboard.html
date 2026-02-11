@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Malaria Prediction System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Welcome, {{ current_user.name }}!</h1>
+        <p>Manage your children and track malaria predictions</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon"></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ children|length }}</div>
+                <div class="stat-label">Registered Children</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon"></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_predictions }}</div>
+                <div class="stat-label">Total Predictions</div>
+            </div>
+        </div>
+
+        <div class="stat-card stat-card-action">
+            <a href="{{ url_for('main.add_child') }}" class="stat-card-link">
+                <div class="stat-icon">➕</div>
+                <div class="stat-info">
+                    <div class="stat-label">Add New Child</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Children List -->
+    <div class="section">
+        <div class="section-header">
+            <h2>Your Children</h2>
+            <a href="{{ url_for('main.add_child') }}" class="btn btn-primary">
+                ➕ Add Child
+            </a>
+        </div>
+
+        {% if children %}
+        <div class="children-grid">
+            {% for child in children %}
+            <div class="child-card">
+                <div class="child-header">
+                    <div class="child-icon">
+                        {% if child.gender == 'Male' %}{% else %}{% endif %}
+                    </div>
+                    <div class="child-info">
+                        <h3>{{ child.name }}</h3>
+                        <p class="child-details">
+                            {{ child.age }} months old • {{ child.gender }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="child-stats">
+                    <div class="child-stat">
+                        <span class="stat-number">{{ child.predictions|length }}</span>
+                        <span class="stat-text">Predictions</span>
+                    </div>
+                    {% if child.predictions %}
+                    <div class="child-stat">
+                        <span class="stat-number">{{ child.predictions[-1].severity_result }}</span>
+                        <span class="stat-text">Last Result</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="child-actions">
+                    <a href="{{ url_for('main.predict_page', child_id=child.id) }}" 
+                       class="btn btn-primary btn-sm btn-block">
+                        New Prediction
+                    </a>
+                    <a href="{{ url_for('main.child_history', child_id=child.id) }}" 
+                       class="btn btn-secondary btn-sm btn-block">
+                        View History
+                    </a>
+                    <form method="POST" action="{{ url_for('main.delete_child', child_id=child.id) }}" 
+                          onsubmit="return confirm('Are you sure you want to delete {{ child.name }} and all predictions?');"
+                          style="margin-top: 8px;">
+                        <button type="submit" class="btn btn-danger btn-sm btn-block">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon"></div>
+            <h3>No Children Registered</h3>
+            <p>Start by adding your first child to begin making malaria predictions</p>
+            <a href="{{ url_for('main.add_child') }}" class="btn btn-primary">
+                ➕ Add Your First Child
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{{ child.name }}'s History - Malaria Prediction System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1>{{ child.name }}'s Prediction History</h1>
+            <p>{{ child.age }} months old • {{ child.gender }}</p>
+        </div>
+        <div>
+            <a href="{{ url_for('main.predict_page', child_id=child.id) }}" class="btn btn-primary">
+                New Prediction
+            </a>
+        </div>
+    </div>
+
+    {% if predictions %}
+    <div class="card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Weight (kg)</th>
+                        <th>Fever</th>
+                        <th>Headache</th>
+                        <th>Chills</th>
+                        <th>Fatigue</th>
+                        <th>Location</th>
+                        <th>Severity</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for prediction in predictions %}
+                    <tr>
+                        <td>{{ prediction.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ prediction.weight }}</td>
+                        <td>{{ 'Yes' if prediction.fever == 1 else 'No' }}</td>
+                        <td>{{ 'Yes' if prediction.headache == 1 else 'No' }}</td>
+                        <td>{{ 'Yes' if prediction.chills == 1 else 'No' }}</td>
+                        <td>{{ 'Yes' if prediction.fatigue == 1 else 'No' }}</td>
+                        <td>{{ 'Urban' if prediction.location == 1 else 'Rural' }}</td>
+                        <td>
+                            <span class="severity-badge severity-{{ prediction.severity_result.lower() }}">
+                                {{ prediction.severity_result }}
+                            </span>
+                        </td>
+                        <td>{{ prediction.confidence }}%</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="stats-grid" style="margin-top: 2rem;">
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-info">
+                <div class="stat-value">{{ predictions|length }}</div>
+                <div class="stat-label">Total Predictions</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-info">
+                <div class="stat-value">{{ predictions[0].timestamp.strftime('%b %d, %Y') }}</div>
+                <div class="stat-label">Last Prediction</div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h3>No Predictions Yet</h3>
+        <p>No predictions have been made for {{ child.name }} yet</p>
+        <a href="{{ url_for('main.predict_page', child_id=child.id) }}" class="btn btn-primary">
+            🔬 Make First Prediction
+        </a>
+    </div>
+    {% endif %}
+
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}
